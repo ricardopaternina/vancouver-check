@@ -61,13 +61,22 @@ def continued_list(path):
     return path
 
 
-def with_zotero(path):
+MANAGER_FIELDS = {
+    "zotero": ' ADDIN ZOTERO_ITEM CSL_CITATION {"citationID":"x"} ',
+    "mendeley": ' ADDIN CSL_CITATION {"citationItems":[]} ',
+    "endnote": " ADDIN EN.CITE &lt;EndNote&gt;&lt;Cite&gt;&lt;/Cite&gt;&lt;/EndNote&gt; ",
+    "citavi": " ADDIN CITAVI.PLACEHOLDER 1a2b ",
+    "word": " CITATION Exa20 \\l 1033 ",
+}
+
+
+def with_zotero(path, manager="zotero"):
     d = Document()
     p = d.add_paragraph("A sentence with a managed citation ")
     p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="begin"/></w:r>'))
     p._p.append(parse_xml(
-        f'<w:r {nsdecls("w")}><w:instrText xml:space="preserve"> ADDIN ZOTERO_ITEM CSL_CITATION '
-        '{"citationID":"x"} </w:instrText></w:r>'))
+        f'<w:r {nsdecls("w")}><w:instrText xml:space="preserve">{MANAGER_FIELDS[manager]}'
+        '</w:instrText></w:r>'))
     p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="separate"/></w:r>'))
     p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:t>[2]</w:t></w:r>'))
     p._p.append(parse_xml(f'<w:r {nsdecls("w")}><w:fldChar w:fldCharType="end"/></w:r>'))
@@ -93,6 +102,63 @@ def exponents_and_textbox(path):
     d.add_heading("References", 1)
     for i, ref in enumerate(REFS[:2], 1):
         d.add_paragraph(f"{i}. {ref}")
+    d.save(path)
+    return path
+
+
+def with_mendeley_cite(path):
+    """Mendeley Cite (the Word add-in) wraps each citation in a content control with this tag."""
+    d = Document()
+    p = d.add_paragraph("Managed by the add-in ")
+    p._p.append(parse_xml(
+        f'<w:sdt {nsdecls("w")}><w:sdtPr><w:tag w:val="MENDELEY_CITATION_v3_abc"/></w:sdtPr>'
+        '<w:sdtContent><w:r><w:t>[1]</w:t></w:r></w:sdtContent></w:sdt>'))
+    d.add_heading("References", 1)
+    d.add_paragraph(f"1. {REFS[0]}")
+    d.save(path)
+    return path
+
+
+def with_footnote(path):
+    """A citation inside a footnote (python-docx cannot write footnotes, so the part is added by hand)."""
+    import shutil
+    import zipfile
+    tmp = str(path) + ".tmp"
+    d = Document()
+    d.add_paragraph("Body citation [1].")
+    d.add_heading("References", 1)
+    d.add_paragraph(f"1. {REFS[0]}")
+    d.add_paragraph(f"2. {REFS[1]}")
+    d.save(tmp)
+    w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    foot = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="{w}">'
+            '<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>'
+            '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:r><w:continuationSeparator/>'
+            '</w:r></w:p></w:footnote><w:footnote w:id="1"><w:p><w:r><w:t>See also [2].</w:t></w:r></w:p>'
+            '</w:footnote></w:footnotes>')
+    with zipfile.ZipFile(tmp) as src, zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "[Content_Types].xml":
+                data = data.replace(b"</Types>", b'<Override PartName="/word/footnotes.xml" ContentType='
+                                    b'"application/vnd.openxmlformats-officedocument.wordprocessingml.'
+                                    b'footnotes+xml"/></Types>')
+            elif item.filename == "word/_rels/document.xml.rels":
+                data = data.replace(b"</Relationships>", b'<Relationship Id="rIdFoot1" Type="http://'
+                                    b'schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes"'
+                                    b' Target="footnotes.xml"/></Relationships>')
+            dst.writestr(item, data)
+        dst.writestr("word/footnotes.xml", foot)
+    shutil.os.remove(tmp)
+    return path
+
+
+def duplicate_references(path):
+    d = Document()
+    d.add_paragraph("First [1] and second [2].")
+    d.add_heading("References", 1)
+    d.add_paragraph(f"1. {REFS[0]}")
+    d.add_paragraph(f"2. {REFS[0]}")
     d.save(path)
     return path
 

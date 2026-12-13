@@ -70,10 +70,31 @@ def test_continued_list_restarts_at_1(tmp_path):
     assert analyse(scan).clean
 
 
-def test_refuses_reference_manager(tmp_path):
-    src = fixtures.with_zotero(tmp_path / "z.docx")
+@pytest.mark.parametrize("manager", sorted(fixtures.MANAGER_FIELDS))
+def test_refuses_reference_manager(tmp_path, manager):
+    src = fixtures.with_zotero(tmp_path / "z.docx", manager)
+    assert read_docx(src)[0].blockers
     assert main(["fix", str(src)]) == 1
     assert not (tmp_path / "z_vancouver.docx").exists()
+
+
+def test_refuses_mendeley_cite_add_in(tmp_path):
+    src = fixtures.with_mendeley_cite(tmp_path / "m.docx")
+    assert any("mendeley" in b for b in read_docx(src)[0].blockers)
+    assert main(["fix", str(src)]) == 1
+
+
+def test_footnote_citations_are_reported(tmp_path):
+    src = fixtures.with_footnote(tmp_path / "f.docx")
+    scan, _ = read_docx(src)
+    assert [c.numbers for c in scan.citations] == [[1]]
+    assert any("1 citation(s) inside footnotes" in w for w in scan.warnings)
+
+
+def test_identical_references_noted(tmp_path):
+    src = fixtures.duplicate_references(tmp_path / "d.docx")
+    an = analyse(read_docx(src)[0])
+    assert "References 1 and 2 look identical." in an.warnings
 
 
 def test_refuses_missing_reference(tmp_path):
