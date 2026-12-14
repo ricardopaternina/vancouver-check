@@ -10,3 +10,8 @@ __pycache__/
 
 # Word lock files
 ~$*
+
+# Building the standalone program
+build/
+dist/
+*.spec

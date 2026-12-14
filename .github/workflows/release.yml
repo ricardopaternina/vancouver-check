@@ -1,0 +1,72 @@
+name: release
+
+# Pushing a tag such as v1.1.0 builds vancouver-check.exe on GitHub's own Windows machine,
+# from the public source at that tag, tests it, and publishes it as a release with its
+# SHA-256 and a build provenance attestation (gh attestation verify).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt -r packaging/requirements-build.txt
+      - name: Test suite
+        run: python -m pytest tests -q
+      - name: Check that the tag matches the version
+        shell: pwsh
+        run: |
+          $v = python -c "import vancouver_check; print(vancouver_check.__version__)"
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match version $v" }
+      - name: Build vancouver-check.exe
+        run: python -m PyInstaller --onefile --console --name vancouver-check --collect-data docx --paths . --noconfirm packaging/vancouver_check_app.py
+      - name: Smoke test the program
+        shell: pwsh
+        run: |
+          $env:VANCOUVER_CHECK_NO_OPEN = "1"
+          Copy-Item examples/sample_manuscript.docx "$env:RUNNER_TEMP/sample.docx"
+          & dist/vancouver-check.exe "$env:RUNNER_TEMP/sample.docx"
+          if ($LASTEXITCODE -ne 1) { throw "expected exit code 1, got $LASTEXITCODE" }
+          if (-not (Test-Path "$env:RUNNER_TEMP/sample_vancouver.docx")) { throw "no renumbered copy" }
+          & dist/vancouver-check.exe check "$env:RUNNER_TEMP/sample_vancouver.docx"
+          if ($LASTEXITCODE -ne 1) { throw "the renumbered copy should only keep the uncited reference" }
+          exit 0
+      - name: SHA-256
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist/vancouver-check.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  vancouver-check.exe" | Out-File -Encoding ascii dist/vancouver-check.exe.sha256
+          Get-Content dist/vancouver-check.exe.sha256
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/vancouver-check.exe
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          $lines = Get-Content CHANGELOG.md -Encoding utf8
+          $start = ($lines | Select-String -Pattern "^## $([regex]::Escape($v))\b").LineNumber
+          if (-not $start) { throw "CHANGELOG.md has no section for $v" }
+          $rest = $lines[$start..($lines.Count - 1)]
+          $end = ($rest | Select-String -Pattern "^## ").LineNumber | Select-Object -First 1
+          $body = if ($end) { $rest[0..($end - 2)] } else { $rest }
+          $body | Out-File -Encoding utf8 "$env:RUNNER_TEMP/notes.md"
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/vancouver-check.exe dist/vancouver-check.exe.sha256 `
+            --title "vancouver-check ${{ github.ref_name }}" --notes-file "$env:RUNNER_TEMP/notes.md" --verify-tag

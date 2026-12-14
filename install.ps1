@@ -1,7 +1,15 @@
 # install.ps1 - sets up vancouver-check in this folder (Windows, PowerShell)
 # 1) find Python 3.10+  2) isolated venv  3) Python libraries (python-docx, pdfminer.six and their dependencies)
 # Everything stays inside this folder: delete the folder and it is uninstalled.
+# -NoPause: don't wait for Enter at the end (for scripts and tests).
+param([switch]$NoPause)
 $ErrorActionPreference = "Stop"
+
+# Right-click > Run with PowerShell closes the window at the end: wait, so the message can be read.
+function Stop-Installer([int]$code) {
+    if (-not $NoPause) { Read-Host "Press Enter to close" | Out-Null }
+    exit $code
+}
 Set-Location $PSScriptRoot
 
 # Find a real Python 3.10+. 'py' is the official Windows launcher; plain 'python' can be the
@@ -29,7 +37,7 @@ if (-not $python) {
     Write-Host "then run this installer again."
     Write-Host "No Python wanted? Download vancouver-check.exe from the Releases page instead:"
     Write-Host "https://github.com/ricardopaternina/vancouver-check/releases/latest"
-    exit 1
+    Stop-Installer 1
 }
 
 $pyExe = $python[0]
@@ -37,9 +45,10 @@ $pyArgs = @($python | Select-Object -Skip 1)
 Write-Host "Using Python $ver ($($python -join ' '))"
 
 & $pyExe @pyArgs -m venv venv
-if ($LASTEXITCODE -ne 0) { Write-Host "Could not create the venv." -ForegroundColor Red; exit 1 }
+if ($LASTEXITCODE -ne 0) { Write-Host "Could not create the venv." -ForegroundColor Red; Stop-Installer 1 }
 .\venv\Scripts\python.exe -m pip install --disable-pip-version-check -r requirements.txt
-if ($LASTEXITCODE -ne 0) { Write-Host "Could not install the libraries." -ForegroundColor Red; exit 1 }
+if ($LASTEXITCODE -ne 0) { Write-Host "Could not install the libraries." -ForegroundColor Red; Stop-Installer 1 }
 
 Write-Host ""
 Write-Host "Done. Drag a .docx, .md or .pdf file onto vancouver-check.bat." -ForegroundColor Green
+Stop-Installer 0

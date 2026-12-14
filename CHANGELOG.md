@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 — 2026-12-14
+
+Easier to install and to trust.
+
+- **Standalone Windows program.** `vancouver-check.exe` in each release: no Python, no installation, drag a file onto it. It is built and tested by GitHub Actions from the public code, with its SHA-256 and a build provenance attestation (`gh attestation verify`).
+- **pip / pipx install** on any system with Python 3.10+: `pipx install git+https://github.com/ricardopaternina/vancouver-check` gives a `vancouver-check` command.
+- **Files without a command** (`vancouver-check thesis.docx`) run the drag-and-drop mode, so the command and the program behave like the icon.
+- The report opens in the default text editor on macOS and Linux too (Notepad on Windows).
+- `install.ps1` looks for a real Python 3.10+ (the `py` launcher first, so the Microsoft Store shortcut is never taken for Python), says what to do when there is none, and waits before closing its window.
+- `vancouver-check.bat` checks all the dropped files in one run, so its exit code is the worst of them, not only the last one's.
+- Tests run on every change on Windows, macOS and Linux, with Python 3.10 and 3.14.
+- README: before-and-after picture, three ways to install, and how to check the `.exe` before running it.
+
 ## 1.0.0 — 2026-12-13
 
 First public release.

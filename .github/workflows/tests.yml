@@ -1,0 +1,39 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install (exact versions from requirements.txt)
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Test suite
+        run: python -m pytest tests -q
+      - name: Install as a package and run the command
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check .
+          set +e
+          vancouver-check check examples/sample_manuscript.md
+          code=$?
+          set -e
+          # The sample has problems on purpose: exit code 1 is the expected answer.
+          test "$code" -eq 1

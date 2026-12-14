@@ -1,0 +1,3 @@
+# Only to build vancouver-check.exe (see .github/workflows/release.yml); not needed to use the tool.
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
