@@ -1,0 +1,9 @@
+# Keep line endings right for each platform, whatever the contributor's git settings.
+* text=auto
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.docx binary
+*.pdf  binary
+*.png  binary
+*.gif  binary

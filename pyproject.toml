@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vancouver-check"
+dynamic = ["version"]
+description = "Check and renumber Vancouver (numeric) citations in Word, Markdown and PDF manuscripts, without a reference manager. Runs locally."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Ricardo A. Paternina Grandett" }]
+keywords = ["vancouver", "citations", "references", "academic-writing", "medical-writing", "docx", "markdown", "pdf"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "Topic :: Text Processing",
+]
+dependencies = [
+    "python-docx>=1.2.0,<2",
+    "pdfminer.six>=20260107",
+]
+
+[project.scripts]
+vancouver-check = "vancouver_check.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ricardopaternina/vancouver-check"
+Issues = "https://github.com/ricardopaternina/vancouver-check/issues"
+Changelog = "https://github.com/ricardopaternina/vancouver-check/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+packages = ["vancouver_check"]
+
+[tool.setuptools.dynamic]
+version = { attr = "vancouver_check.__version__" }

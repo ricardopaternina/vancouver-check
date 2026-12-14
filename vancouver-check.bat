@@ -15,9 +15,8 @@ if not exist "%HERE%venv\Scripts\python.exe" (
     exit /b 2
 )
 pushd "%HERE%"
-for %%F in (%*) do (
-    "%HERE%venv\Scripts\python.exe" -m vancouver_check auto "%%~fF"
-)
+rem One call for all the files, so the exit code is the worst of them (not only the last one's).
+"%HERE%venv\Scripts\python.exe" -m vancouver_check auto %*
 set "CODE=%ERRORLEVEL%"
 popd
 if "%CODE%"=="2" pause
