@@ -1,5 +1,5 @@
 # install.ps1 - sets up vancouver-check in this folder (Windows, PowerShell)
-# 1) find Python 3.10+  2) isolated venv  3) Python libraries (python-docx, pdfminer.six and their dependencies)
+# 1) find Python 3.11+  2) isolated venv  3) Python libraries (python-docx, pdfminer.six and their dependencies)
 # Everything stays inside this folder: delete the folder and it is uninstalled.
 # -NoPause: don't wait for Enter at the end (for scripts and tests).
 param([switch]$NoPause)
@@ -12,7 +12,7 @@ function Stop-Installer([int]$code) {
 }
 Set-Location $PSScriptRoot
 
-# Find a real Python 3.10+. 'py' is the official Windows launcher; plain 'python' can be the
+# Find a real Python 3.11+. 'py' is the official Windows launcher; plain 'python' can be the
 # Microsoft Store shortcut, which opens the Store instead of running Python.
 $python = $null
 foreach ($candidate in @(@("py", "-3"), @("python"), @("python3"))) {
@@ -24,7 +24,7 @@ foreach ($candidate in @(@("py", "-3"), @("python"), @("python3"))) {
     } catch { continue }
     if ($LASTEXITCODE -ne 0 -or -not $ver) { continue }
     $major, $minor = "$ver".Trim().Split(".") | ForEach-Object { [int]$_ }
-    if ($major -gt 3 -or ($major -eq 3 -and $minor -ge 10)) {
+    if ($major -gt 3 -or ($major -eq 3 -and $minor -ge 11)) {
         $python = @($exe) + $pre
         break
     }
@@ -32,7 +32,7 @@ foreach ($candidate in @(@("py", "-3"), @("python"), @("python3"))) {
 
 if (-not $python) {
     Write-Host ""
-    Write-Host "Python 3.10 or newer was not found." -ForegroundColor Yellow
+    Write-Host "Python 3.11 or newer was not found." -ForegroundColor Yellow
     Write-Host "Install it from https://www.python.org/downloads/ (tick 'Add python.exe to PATH'),"
     Write-Host "then run this installer again."
     Write-Host "No Python wanted? Download vancouver-check.exe from the Releases page instead:"

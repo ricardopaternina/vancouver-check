@@ -21,8 +21,8 @@ Pick the line that fits you:
 | You have | Do this |
 |---|---|
 | **Windows, nothing else** | Download **`vancouver-check.exe`** from the [latest release](https://github.com/ricardopaternina/vancouver-check/releases/latest). No installation and no Python: drag a file onto it. |
-| **Windows and Python 3.10+** | [Download the ZIP](https://github.com/ricardopaternina/vancouver-check/archive/refs/heads/main.zip) (or `git clone`), unzip it, right-click `install.ps1` › *Run with PowerShell*. Then drag files onto `vancouver-check.bat`. |
-| **macOS, Linux, or any system with Python 3.10+** | `pipx install git+https://github.com/ricardopaternina/vancouver-check` then `vancouver-check my-thesis.docx` |
+| **Windows and Python 3.11+** | [Download the ZIP](https://github.com/ricardopaternina/vancouver-check/archive/refs/heads/main.zip) (or `git clone`), unzip it, right-click `install.ps1` › *Run with PowerShell*. Then drag files onto `vancouver-check.bat`. |
+| **macOS, Linux, or any system with Python 3.11+** | `pipx install git+https://github.com/ricardopaternina/vancouver-check` then `vancouver-check my-thesis.docx` |
 
 **The first time you open the `.exe`, Windows may say "Windows protected your PC".** That's because the program isn't code-signed (a certificate costs money every year), not because something was found in it. Click *More info* › *Run anyway*. If you'd rather check first:
 
@@ -120,7 +120,7 @@ vancouver-check/
 │   ├── pdf_io.py      # PDF (read only): text and superscripts by size and height
 │   └── cli.py         # check / fix / auto (drag and drop) and the report
 ├── vancouver-check.bat  # drag-and-drop launcher (ZIP install)
-├── install.ps1          # finds Python 3.10+, creates the venv, installs the libraries
+├── install.ps1          # finds Python 3.11+, creates the venv, installs the libraries
 ├── requirements.txt     # exact versions
 ├── pyproject.toml       # pip / pipx install and the vancouver-check command
 ├── packaging/           # entry point and pinned tools for the standalone .exe
@@ -143,7 +143,7 @@ If you report a problem, please don't attach an unpublished manuscript: a few li
 .\venv\Scripts\python.exe -m pytest tests
 ```
 
-The same suite runs on every change on Windows, macOS and Linux, with Python 3.10 and 3.14 (the badge at the top). The test documents are synthetic (no real text or references). `tests/make_pdf_fixtures.ps1` rebuilds the PDF test files with Microsoft Word.
+The same suite runs on every change on Windows, macOS and Linux, with Python 3.11 and 3.14 (the badge at the top). The test documents are synthetic (no real text or references). `tests/make_pdf_fixtures.ps1` rebuilds the PDF test files with Microsoft Word.
 
 ## ⚠️ Known limitations
 

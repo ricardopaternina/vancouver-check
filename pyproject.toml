@@ -9,7 +9,7 @@ description = "Check and renumber Vancouver (numeric) citations in Word, Markdow
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Ricardo A. Paternina Grandett" }]
 keywords = ["vancouver", "citations", "references", "academic-writing", "medical-writing", "docx", "markdown", "pdf"]
 classifiers = [
