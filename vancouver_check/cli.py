@@ -11,6 +11,40 @@ from . import __version__
 from .core import EN_DASH, analyse, new_inner
 
 SUPPORTED = (".docx", ".md", ".markdown", ".pdf")
+COMMANDS = ("check", "fix", "auto")
+
+WELCOME = f"""vancouver-check {__version__}
+
+Drag a .docx, .md or .pdf file onto this program's icon (you can drop several).
+A report is saved next to each file and opened, and for Word and Markdown a
+renumbered copy is written when it is safe to make one. Your original file is
+never changed, and nothing leaves your computer.
+
+Command line: vancouver-check check|fix|auto FILE...  (vancouver-check -h for help)
+"""
+
+
+def _frozen() -> bool:
+    """True when running as the standalone program (vancouver-check.exe)."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def _pause() -> None:
+    try:
+        input("Press Enter to close this window.")
+    except EOFError:
+        pass
+
+
+def _open_report(path: Path) -> None:
+    if os.environ.get("VANCOUVER_CHECK_NO_OPEN") == "1":
+        return
+    if sys.platform == "win32":
+        subprocess.Popen(["notepad.exe", str(path)])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-t", str(path)])
+    else:
+        subprocess.Popen(["xdg-open", str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def _read(path: Path, args):
@@ -112,6 +146,15 @@ def main(argv=None) -> int:
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv and _frozen():
+        # Double-clicked instead of having a file dropped on it.
+        print(WELCOME)
+        _pause()
+        return 0
+    if argv and argv[0] not in COMMANDS and not argv[0].startswith("-"):
+        # Files dropped straight onto the program (or given without a command): drag-and-drop mode.
+        argv = ["auto", *argv]
     ap = argparse.ArgumentParser(
         prog="vancouver-check",
         description="Check and renumber numeric (Vancouver) citations in .docx, .md and .pdf files.")
@@ -135,6 +178,9 @@ def main(argv=None) -> int:
     for path in args.files:
         code = _run_one(path, args)
         worst = max(worst, code)
+    if _frozen() and args.cmd == "auto" and worst == 2:
+        # A file could not be read: keep the window open so the message can be seen.
+        _pause()
     return worst
 
 
@@ -163,8 +209,7 @@ def _run_one(path: Path, args) -> int:
         rep = path.with_name(f"{path.stem}_vancouver_report.txt")
         try:
             rep.write_text(text, encoding="utf-8")
-            if os.environ.get("VANCOUVER_CHECK_NO_OPEN") != "1" and sys.platform == "win32":
-                subprocess.Popen(["notepad.exe", str(rep)])
+            _open_report(rep)
         except OSError as e:
             print(f"[ERROR] Could not write the report: {e}")
             code = 2
